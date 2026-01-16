@@ -1,0 +1,37 @@
+{
+  "name": "menkan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Menkan - Spec as Source monorepo",
+  "type": "module",
+  "workspaces": [
+    "packages/gate",
+    "packages/opencode"
+  ],
+  "scripts": {
+    "build": "bun run build:gate && bun run build:opencode",
+    "build:gate": "cd packages/gate && bun run build",
+    "build:opencode": "cd packages/opencode && bun run build",
+    "test": "bun run test:gate && bun run test:opencode",
+    "test:gate": "cd packages/gate && bun run test",
+    "test:opencode": "cd packages/opencode && bun run test",
+    "typecheck": "bun run typecheck:gate && bun run typecheck:opencode",
+    "typecheck:gate": "cd packages/gate && bun run typecheck",
+    "typecheck:opencode": "cd packages/opencode && bun run typecheck",
+    "clean": "bun run clean:gate && bun run clean:opencode",
+    "clean:gate": "cd packages/gate && bun run clean",
+    "clean:opencode": "cd packages/opencode && bun run clean"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jonnyhoo/menkan.git"
+  },
+  "license": "SUL-1.0",
+  "dependencies": {
+    "@opencode-ai/plugin": "^1.1.21",
+    "@opencode-ai/sdk": "^1.1.21"
+  }
+}
