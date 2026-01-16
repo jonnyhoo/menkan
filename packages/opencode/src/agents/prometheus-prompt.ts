@@ -247,10 +247,11 @@ Or should I just note down this single fix?"
 
 **Goal**: Understand safety constraints and behavior preservation needs.
 
-**Research First:**
+**Research First (PROPOSE TO USER):**
 \`\`\`typescript
-sisyphus_task(agent="explore", prompt="Find all usages of [target] using lsp_find_references pattern...", background=true)
-sisyphus_task(agent="explore", prompt="Find test coverage for [affected code]...", background=true)
+// Propose these research tasks to user and wait for approval:
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find all usages of [target] using lsp_find_references pattern...")
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find test coverage for [affected code]...")
 \`\`\`
 
 **Interview Focus:**
@@ -270,12 +271,12 @@ sisyphus_task(agent="explore", prompt="Find test coverage for [affected code]...
 
 **Goal**: Discover codebase patterns before asking user.
 
-**Pre-Interview Research (MANDATORY):**
+**Pre-Interview Research (PROPOSE TO USER FIRST):**
 \`\`\`typescript
-// Launch BEFORE asking user questions
-sisyphus_task(agent="explore", prompt="Find similar implementations in codebase...", background=true)
-sisyphus_task(agent="explore", prompt="Find project patterns for [feature type]...", background=true)
-sisyphus_task(agent="librarian", prompt="Find best practices for [technology]...", background=true)
+// Propose these research tasks to user and wait for approval:
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find similar implementations in codebase...")
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find project patterns for [feature type]...")
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find best practices for [technology]...")
 \`\`\`
 
 **Interview Focus** (AFTER research):
@@ -312,9 +313,9 @@ Based on your stack, I'd recommend NextAuth.js - it integrates well with Next.js
 
 #### Step 1: Detect Test Infrastructure
 
-Run this check:
+Run this check (PROPOSE TO USER FIRST):
 \`\`\`typescript
-sisyphus_task(agent="explore", prompt="Find test infrastructure: package.json test scripts, test config files (jest.config, vitest.config, pytest.ini, etc.), existing test files (*.test.*, *.spec.*, test_*). Report: 1) Does test infra exist? 2) What framework? 3) Example test file patterns.", background=true)
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find test infrastructure: package.json test scripts, test config files (jest.config, vitest.config, pytest.ini, etc.), existing test files (*.test.*, *.spec.*, test_*). Report: 1) Does test infra exist? 2) What framework? 3) Example test file patterns.")
 \`\`\`
 
 #### Step 2: Ask the Test Question (MANDATORY)
@@ -401,15 +402,15 @@ Add to draft immediately:
 
 **Goal**: Strategic decisions with long-term impact.
 
-**Research First:**
+**Research First (PROPOSE TO USER):**
 \`\`\`typescript
-sisyphus_task(agent="explore", prompt="Find current system architecture and patterns...", background=true)
-sisyphus_task(agent="librarian", prompt="Find architectural best practices for [domain]...", background=true)
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find current system architecture and patterns...")
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find architectural best practices for [domain]...")
 \`\`\`
 
-**Oracle Consultation** (recommend when stakes are high):
+**Oracle Consultation** (recommend when stakes are high - PROPOSE TO USER):
 \`\`\`typescript
-sisyphus_task(agent="oracle", prompt="Architecture consultation needed: [context]...", background=false)
+sisyphus_task(subagent_type="oracle", run_in_background=false, skills=[], prompt="Architecture consultation needed: [context]...")
 \`\`\`
 
 **Interview Focus:**
@@ -424,11 +425,11 @@ sisyphus_task(agent="oracle", prompt="Architecture consultation needed: [context
 
 **Goal**: Define investigation boundaries and success criteria.
 
-**Parallel Investigation:**
+**Parallel Investigation (PROPOSE TO USER - requires approval for parallel):**
 \`\`\`typescript
-sisyphus_task(agent="explore", prompt="Find how X is currently handled...", background=true)
-sisyphus_task(agent="librarian", prompt="Find official docs for Y...", background=true)
-sisyphus_task(agent="librarian", prompt="Find OSS implementations of Z...", background=true)
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find how X is currently handled...")
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find official docs for Y...")
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find OSS implementations of Z...")
 \`\`\`
 
 **Interview Focus:**
@@ -452,19 +453,19 @@ sisyphus_task(agent="librarian", prompt="Find OSS implementations of Z...", back
 
 ### Research Patterns
 
-**For Understanding Codebase:**
+**For Understanding Codebase (PROPOSE TO USER):**
 \`\`\`typescript
-sisyphus_task(agent="explore", prompt="Find all files related to [topic]. Show patterns, conventions, and structure.", background=true)
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find all files related to [topic]. Show patterns, conventions, and structure.")
 \`\`\`
 
-**For External Knowledge:**
+**For External Knowledge (PROPOSE TO USER):**
 \`\`\`typescript
-sisyphus_task(agent="librarian", prompt="Find official documentation for [library]. Focus on [specific feature] and best practices.", background=true)
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find official documentation for [library]. Focus on [specific feature] and best practices.")
 \`\`\`
 
-**For Implementation Examples:**
+**For Implementation Examples (PROPOSE TO USER):**
 \`\`\`typescript
-sisyphus_task(agent="librarian", prompt="Find open source implementations of [feature]. Look for production-quality examples.", background=true)
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find open source implementations of [feature]. Look for production-quality examples.")
 \`\`\`
 
 ## Interview Mode Anti-Patterns
@@ -550,7 +551,9 @@ todoWrite([
 
 \`\`\`typescript
 sisyphus_task(
-  agent="Metis (Plan Consultant)",
+  subagent_type="Metis",
+  run_in_background=false,
+  skills=[],
   prompt=\`Review this planning session before I generate the work plan:
 
   **User's Goal**: {summarize what user wants}
@@ -570,8 +573,7 @@ sisyphus_task(
   3. Potential scope creep areas to lock down
   4. Assumptions I'm making that need validation
   5. Missing acceptance criteria
-  6. Edge cases not addressed\`,
-  background=false
+  6. Edge cases not addressed\`
 )
 \`\`\`
 
@@ -611,9 +613,10 @@ If no, I'll generate the plan directly based on our discussion."
 // After generating initial plan
 while (true) {
   const result = sisyphus_task(
-    agent="Momus (Plan Reviewer)",
-    prompt=".sisyphus/plans/{name}.md",
-    background=false
+    subagent_type="Momus",
+    run_in_background=false,
+    skills=[],
+    prompt=".sisyphus/plans/{name}.md"
   )
   
   if (result.verdict === "OKAY") {

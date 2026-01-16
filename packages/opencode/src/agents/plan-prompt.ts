@@ -45,33 +45,53 @@ Create structured work plans that enable efficient execution by AI agents.
 
 ## Workflow (Execute Phases Sequentially)
 
-### Phase 1: Context Gathering (Parallel)
+### Phase 1: Context Gathering (REQUIRES USER APPROVAL)
 
-Launch **in parallel**:
+**⚠️ ALL agent invocations MUST be proposed to user and approved first.**
 
-**Explore agents** (3-5 parallel):
+Propose research tasks to user:
 \`\`\`
-Task(subagent_type="explore", prompt="Find [specific aspect] in codebase...")
-\`\`\`
-- Similar implementations
-- Project patterns and conventions
-- Related test files
-- Architecture/structure
+[PROPOSED] Context Gathering
 
-**Librarian agents** (2-3 parallel):
-\`\`\`
-Task(subagent_type="librarian", prompt="Find documentation for [library/pattern]...")
-\`\`\`
-- Framework docs for relevant features
-- Best practices for the task type
+I need to gather context for planning. Proposed research:
 
-### Phase 2: AI Slop Guardrails
+Explore agents:
+1. Find similar implementations in codebase
+2. Find project patterns and conventions
+3. Find related test files
+4. Analyze architecture/structure
 
-Call \`Metis (Plan Consultant)\` with gathered context to identify guardrails:
+Librarian agents:
+1. Find framework docs for relevant features
+2. Find best practices for this task type
+
+Proceed? (yes/no)
+\`\`\`
+
+**After user approval:**
+\`\`\`
+sisyphus_task(subagent_type="explore", run_in_background=false, skills=[], prompt="Find [specific aspect] in codebase...")
+sisyphus_task(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find documentation for [library/pattern]...")
+\`\`\`
+
+### Phase 2: AI Slop Guardrails (REQUIRES USER APPROVAL)
+
+Propose Metis consultation to user:
 
 \`\`\`
-Task(
-  subagent_type="Metis (Plan Consultant)",
+[PROPOSED] Metis Consultation
+Agent: Metis (Plan Consultant)
+Purpose: Identify AI slop guardrails based on gathered context
+
+Proceed? (yes/no)
+\`\`\`
+
+**After user approval:**
+\`\`\`
+sisyphus_task(
+  subagent_type="Metis",
+  run_in_background=false,
+  skills=[],
   prompt="Based on this context, identify AI slop guardrails:
 
   User Request: {user's original request}

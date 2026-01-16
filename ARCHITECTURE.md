@@ -1,8 +1,8 @@
 # Menkan 架构说明
 
-> oh-my-opencode × 门禁 融合计划 v3.1
+> oh-my-opencode × 门禁 融合计划 v3.2
 >
-> 更新日期：2026-01-14
+> 更新日期：2026-01-16
 
 ## Vision: Spec as Source — 意图即程序
 
@@ -33,7 +33,7 @@ LLM 负责全部实现，Menkan 负责质量保证。
                             ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  menkan-opencode (独立项目，不再同步上游 OMO)                      │
-│  - 17 个专门化 Agents (五层架构: 调度/探索/咨询/执行/PR审查)
+│  - 10 个内置 Agents (四层架构: 调度/探索/咨询/执行)                │
 │  - 成熟 Hooks: session-recovery, preemptive-compaction,         │
 │    rules-injector, ralph-loop, compaction-context-injector      │
 │  - menkan-gate 适配层                                            │
@@ -203,88 +203,115 @@ menkan-gate 核心能力分三层，形成「规范 → 验证 → 学习」闭�
 
 ## Agents 架构
 
-menkan-opencode 包含 17 个专门化 Agent，分为五层：
+menkan-opencode 包含 **10 个内置 Agent**，分为四层。
 
-### 核心调度层
+> **重要说明**：`orchestrator-sisyphus` 不是独立 Agent，而是 Sisyphus 的编排 prompt（用于 `/start-work` 命令）。
 
-| Agent | 职责 | 模型 | 必要性 |
-|-------|------|------|--------|
-| **Sisyphus** | 主力 AI 编排器，多阶段工作流（Phase 0→1→2A→2B→2C→3），智能路由到专家 Agent，TODO 驱动 | claude-sonnet | ⭐⭐⭐ 核心 |
-| **Sisyphus-Junior** | 聚焦任务执行单元，无委派能力，被 orchestrator 调度，同样严格的 TODO 纪律 | claude-sonnet | ⭐⭐⭐ 核心 |
-| **orchestrator-sisyphus** | 超强调度器，通过 `sisyphus_task()` 委派所有工作，并行任务执行，累积上下文传递 | claude-sonnet | ⭐⭐⭐ 核心 |
+### 内置 Agent 类型定义 (`types.ts`)
 
-### 探索层
+```typescript
+export type BuiltinAgentName =
+  | "Sisyphus"                    // 唯一用户可见入口
+  | "oracle"                      // 咨询层
+  | "librarian"                   // 探索层
+  | "explore"                     // 探索层
+  | "frontend-ui-ux-engineer"     // 执行层
+  | "document-writer"             // 执行层
+  | "multimodal-looker"           // 探索层
+  | "Metis (Plan Consultant)"     // 咨询层
+  | "Momus (Plan Reviewer)"       // 咨询层
+  | "code-simplifier"             // 执行层
+```
 
-| Agent | 职责 | 模型 | 必要性 |
-|-------|------|------|--------|
-| **explore** | 代码库搜索专家，回答「X 在哪里」「哪个文件有 Y」，并行多工具搜索，结构化输出 | grok-code | ⭐⭐⭐ 核心 |
-| **librarian** | 外部文档/OSS 专家，GitHub 克隆 + 官方文档 + Context7 + Web Search，带 permalink 证据 | glm-4.7-free | ⭐⭐ 重要 |
-| **multimodal-looker** | 多模态解析（PDF、图片、图表、UI 截图），提取而非读取原始内容，节省 token | gemini-3-flash | ⭐ 可选 |
+### 调度层（用户入口）
 
-### 咨询层
+| Agent | 职责 | 文件 | 说明 |
+|-------|------|------|------|
+| **Sisyphus** | 唯一用户可见入口，多阶段工作流（Phase 0→1→2A→2B→2C→3），通过 `sisyphus_task()` 委派工作 | `sisyphus.ts` + `orchestrator-sisyphus.ts` | ⭐⭐⭐ 核心 |
+| **Sisyphus-Junior** | 被委派任务的执行单元，禁止再委派（`task`/`sisyphus_task`/`call_omo_agent` 被 blocked） | `sisyphus-junior.ts` | ⭐⭐⭐ 核心（配置可覆盖） |
 
-| Agent | 职责 | 模型 | 必要性 |
-|-------|------|------|--------|
-| **oracle** | 高 IQ 调试 + 架构咨询（只读），2+ 次修复失败后调用，多系统权衡，Quick/Short/Medium/Large 估算 | claude-opus | ⭐⭐ 重要 |
-| **metis** | 计划前咨询，识别用户意图、歧义、AI 失败点，6 种意图分类（Refactor/Build/Mid-sized/Collaborative/Architecture/Research），防过度工程 | claude-opus | ⭐⭐ 重要 |
-| **momus** | 计划审查，验证清晰性/可验证性/完整性，4 项标准检查 + 主动实现模拟，OKAY/REJECT 裁决 | claude-opus | ⭐⭐ 重要 |
+> **架构说明**：Sisyphus 使用 `createOrchestratorSisyphusAgent()` 创建，整合了完整的编排能力。
+> 用户通过 Tab 切换 Agent 时看到的 "Sisyphus" 就是这个编排器。
 
-### 专业执行层
+### 探索层（内部专家）
 
-| Agent | 职责 | 模型 | 必要性 |
-|-------|------|------|--------|
-| **frontend-ui-ux-engineer** | 前端 UI/UX 专家（设计师转开发视角），无 mockup 也能创造惊艳界面，大胆美学方向 | gemini-3-pro | ⭐ 可选 |
-| **document-writer** | 技术文档专家（README、API 文档、架构文档、用户指南），验证驱动，代码示例必须能跑 | gemini-3-flash | ⭐ 可选 |
-| **code-simplifier** | 代码简化专家，保持功能不变，清晰优于简短，禁止嵌套三元，结构化输出（Location/Before/After/Rationale） | inherit | ⭐⭐ 重要 |
+| Agent | 职责 | 访问方式 |
+|-------|------|----------|
+| **explore** | 代码库搜索专家，回答「X 在哪里」「哪个文件有 Y」 | `sisyphus_task(agent="explore")` |
+| **librarian** | 外部文档/OSS 专家，GitHub + 官方文档 + Web Search | `sisyphus_task(agent="librarian")` |
+| **multimodal-looker** | 多模态解析（PDF、图片、图表、UI 截图） | `sisyphus_task(agent="multimodal-looker")` |
 
-### PR 审查层
+### 咨询层（内部专家）
 
-| Agent | 职责 | 模型 | 必要性 |
-|-------|------|------|--------|
-| **pr-code-reviewer** | CLAUDE.md 合规 + bug 检测，0-100 置信度评分，只报告 ≥80 的问题，假阳性过滤决策树 | opus | ⭐⭐⭐ 核心 |
-| **comment-analyzer** | 注释准确性分析，防 comment rot，交叉验证注释 vs 实际代码，长期维护价值评估 | - | ⭐ 可选 |
-| **pr-test-analyzer** | 测试覆盖质量（行为覆盖 > 行覆盖），1-10 缺口评分，Critical/Important/Nice-to-have 分级 | - | ⭐⭐ 重要 |
-| **silent-failure-hunter** | 静默失败检测，empty catch 零容忍，catch 块审计，fallback 必须显式说明 | - | ⭐⭐ 重要 |
-| **type-design-analyzer** | 类型设计分析（封装/不变量表达/有用性/强制执行），4 维 1-10 评分，防贫血领域模型 | - | ⭐ 可选 |
+| Agent | 职责 | 访问方式 |
+|-------|------|----------|
+| **oracle** | 高 IQ 调试 + 架构咨询（只读） | `sisyphus_task(agent="oracle")` |
+| **Metis (Plan Consultant)** | 计划前咨询，识别用户意图、歧义、AI 失败点 | `sisyphus_task(agent="Metis (Plan Consultant)")` |
+| **Momus (Plan Reviewer)** | 计划审查，OKAY/REJECT 裁决 | `sisyphus_task(agent="Momus (Plan Reviewer)")` |
 
-### Agent 调用关系
+### 执行层（内部专家）
+
+| Agent | 职责 | 访问方式 |
+|-------|------|----------|
+| **frontend-ui-ux-engineer** | 前端 UI/UX 专家 | `sisyphus_task(agent="frontend-ui-ux-engineer")` |
+| **document-writer** | 技术文档专家 | `sisyphus_task(agent="document-writer")` |
+| **code-simplifier** | 代码简化专家 | `sisyphus_task(agent="code-simplifier")` |
+
+### PR 审查 Agents（Skills 内置）
+
+PR 审查功能已迁移到 `builtin-skills/pr-review-toolkit/agents/`，不再作为独立 Agent：
+
+| Agent Prompt | 专注领域 | 位置 |
+|--------------|----------|------|
+| code-reviewer | CLAUDE.md 合规 + bug 检测 | `pr-review-toolkit/agents/code-reviewer.ts` |
+| comment-analyzer | 注释准确性分析 | `pr-review-toolkit/agents/comment-analyzer.ts` |
+| pr-test-analyzer | 测试覆盖质量 | `pr-review-toolkit/agents/pr-test-analyzer.ts` |
+| silent-failure-hunter | 静默失败检测 | `pr-review-toolkit/agents/silent-failure-hunter.ts` |
+| type-design-analyzer | 类型设计分析 | `pr-review-toolkit/agents/type-design-analyzer.ts` |
+
+### Agent 调用架构
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                    orchestrator-sisyphus                            │
-│                (sisyphus_task() 委派所有工作)                        │
+│                         Sisyphus (用户入口)                          │
+│            使用 orchestrator-sisyphus.ts prompt 提供编排能力          │
+│                  通过 sisyphus_task() 委派专家工作                    │
 └────────────────────────────┬────────────────────────────────────────┘
                              │
           ┌──────────────────┼──────────────────┐
           │                  │                  │
           ▼                  ▼                  ▼
     ┌───────────┐      ┌───────────┐      ┌───────────┐
-    │ Sisyphus  │      │ Sisyphus  │      │  其他专家  │
-    │  Junior   │      │  Junior   │      │  Agents   │
-    │ (cat=A)   │      │ (cat=B)   │      │           │
-    └─────┬─────┘      └─────┬─────┘      └─────┬─────┘
-          │                  │                  │
-          ▼                  ▼                  ▼
+    │ Sisyphus  │      │ 探索层     │      │ 咨询层     │
+    │  Junior   │      │ explore   │      │ oracle    │
+    │ (执行者)   │      │ librarian │      │ metis     │
+    │           │      │ multi...  │      │ momus     │
+    └───────────┘      └───────────┘      └───────────┘
+          │
+          ▼
     ┌─────────────────────────────────────────────────┐
-    │              探索层 (并行调用)                    │
-    │   explore / librarian / multimodal-looker       │
-    └─────────────────────────────────────────────────┘
-                             │
-                             ▼
-    ┌─────────────────────────────────────────────────┐
-    │              咨询层 (按需调用)                    │
-    │        oracle (难题) / metis (前咨询)            │
-    │        momus (计划审查)                          │
+    │              执行层 (专业领域)                    │
+    │   frontend-ui-ux-engineer / document-writer     │
+    │   code-simplifier                               │
     └─────────────────────────────────────────────────┘
 ```
 
-### 必要性图例
+### Agent 创建流程 (`utils.ts`)
 
-| 级别 | 含义 | 数量 |
-|------|------|------|
-| ⭐⭐⭐ 核心 | 系统运行必需 | 5 |
-| ⭐⭐ 重要 | 显著提升质量 | 7 |
-| ⭐ 可选 | 场景依赖 | 5 |
+```typescript
+// 1. 创建内部专家 Agents (oracle, explore, librarian 等)
+for (const agentName of builtinAgentNames) {
+  result[name] = createAgentConfig(agentName)
+}
+
+// 2. 创建 Sisyphus - 唯一用户入口
+// 使用 orchestrator-sisyphus prompt (完整编排能力)
+let sisyphusConfig = createOrchestratorSisyphusAgent({
+  model: sisyphusModel,
+  availableAgents,  // 传入可用专家列表
+})
+result["Sisyphus"] = sisyphusConfig
+```
 
 ---
 
@@ -381,8 +408,8 @@ rules:
 | 加新 hook | `menkan-gate/src/hooks/` + 适配器注册 |
 | 加新 skill | `menkan-gate/src/features/builtin-skills/` |
 | 改 AI 缺陷缓解 | `menkan-gate/src/hooks/menkan-*` |
-| 加新 Agent | `menkan-opencode/src/agents/` |
-| 加新 PR 审查 Agent | `menkan-opencode/src/features/builtin-skills/pr-review-toolkit/agents/` |
+| 加新 Agent | `packages/opencode/src/agents/` + 注册到 `utils.ts` 的 `agentSources` |
+| 加新 PR 审查 Agent | `packages/opencode/src/features/builtin-skills/pr-review-toolkit/agents/` |
 
 ---
 
@@ -446,4 +473,42 @@ rules:
 
 ---
 
-*基于 10 窗口并行实施完成，测试覆盖：222 pass (menkan-gate) + all pass (menkan-opencode)*
+---
+
+## 模块依赖概览
+
+### packages/opencode 核心入口 (`src/index.ts`)
+
+主要导出：
+- `OhMyOpenCodeConfig` - 配置类型
+- `AgentName`, `AgentOverrides` - Agent 类型
+- `HookName`, `McpName` - Hook/MCP 类型
+- `default` - 插件主入口
+
+关键依赖：
+```
+index.ts
+├── agents/utils.ts (createBuiltinAgents)
+├── hooks/index.ts (所有 hooks)
+├── tools/index.ts (所有 tools)
+├── features/background-agent
+├── features/builtin-skills
+├── features/opencode-skill-loader
+└── auth/antigravity (认证)
+```
+
+### packages/gate 核心入口 (`src/index.ts`)
+
+关键模块：
+```
+index.ts
+├── menkan/core/state-machine.ts (状态机)
+├── menkan/core/types.ts (30+ 类型导出)
+├── hooks/menkan-*/index.ts (8 个 gate hooks)
+├── features/builtin-skills/ (7 个 skills)
+└── mcp/menkan-gate.ts (MCP 接口)
+```
+
+---
+
+*更新日期: 2026-01-16 | 基于代码实际状态*

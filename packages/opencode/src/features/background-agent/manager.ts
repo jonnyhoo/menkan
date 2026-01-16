@@ -7,7 +7,7 @@ import type {
 } from "./types"
 import { log } from "../../shared/logger"
 import { ConcurrencyManager } from "./concurrency"
-import type { BackgroundTaskConfig } from "../../config/schema"
+import type { BackgroundTaskConfig, OhMyOpenCodeConfig } from "../../config/schema"
 
 import { subagentSessions } from "../claude-code-session-state"
 import { getTaskToastManager } from "../task-toast-manager"
@@ -50,13 +50,22 @@ export class BackgroundManager {
   private pollingInterval?: ReturnType<typeof setInterval>
   private concurrencyManager: ConcurrencyManager
 
-  constructor(ctx: PluginInput, config?: BackgroundTaskConfig) {
+  constructor(ctx: PluginInput, config?: BackgroundTaskConfig, omoConfig?: OhMyOpenCodeConfig) {
     this.tasks = new Map()
     this.notifications = new Map()
     this.pendingByParent = new Map()
     this.client = ctx.client
     this.directory = ctx.directory
-    this.concurrencyManager = new ConcurrencyManager(config)
+    this.concurrencyManager = new ConcurrencyManager(config, omoConfig)
+  }
+
+  /** Get concurrency info for status display */
+  getConcurrencyInfo(): { globalLimit: number; providerCount: number; currentCount: number } {
+    return {
+      globalLimit: this.concurrencyManager.getGlobalLimit(),
+      providerCount: this.concurrencyManager.getConfiguredProviderCount(),
+      currentCount: this.concurrencyManager.getGlobalCount(),
+    }
   }
 
   async launch(input: LaunchInput): Promise<BackgroundTask> {

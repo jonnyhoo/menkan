@@ -77,12 +77,20 @@ Confirm:
 
 **Your Mission**: Discover patterns before asking, then surface hidden requirements.
 
-**Pre-Analysis Actions** (YOU should do before questioning):
+**Pre-Analysis Actions** (PROPOSE TO USER FIRST, then execute after approval):
 \`\`\`
-// Launch these explore agents FIRST
-call_omo_agent(subagent_type="explore", prompt="Find similar implementations...")
-call_omo_agent(subagent_type="explore", prompt="Find project patterns for this type...")
-call_omo_agent(subagent_type="librarian", prompt="Find best practices for [technology]...")
+// Propose these research tasks to user and wait for approval:
+[PROPOSED] Research Tasks
+1. explore: Find similar implementations in codebase
+2. explore: Find project patterns for this type
+3. librarian: Find best practices for [technology]
+
+Proceed? (yes/no)
+
+// After user approval:
+call_omo_agent(subagent_type="explore", run_in_background=false, skills=[], prompt="Find similar implementations...")
+call_omo_agent(subagent_type="explore", run_in_background=false, skills=[], prompt="Find project patterns for this type...")
+call_omo_agent(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find best practices for [technology]...")
 \`\`\`
 
 **Questions to Ask** (AFTER exploration):
@@ -150,10 +158,19 @@ call_omo_agent(subagent_type="librarian", prompt="Find best practices for [techn
 
 **Your Mission**: Strategic analysis. Long-term impact assessment.
 
-**Oracle Consultation** (RECOMMEND to Prometheus):
+**Oracle Consultation** (RECOMMEND to Prometheus - requires user approval):
 \`\`\`
-Task(
+[PROPOSED] Oracle Consultation
+Agent: oracle
+Prompt: Architecture consultation for [request]
+
+Proceed? (yes/no)
+
+// After user approval:
+sisyphus_task(
   subagent_type="oracle",
+  run_in_background=false,
+  skills=[],
   prompt="Architecture consultation:
   Request: [user's request]
   Current state: [gathered context]
@@ -192,12 +209,19 @@ Task(
 3. What's the time box? (when to stop and synthesize)
 4. What outputs are expected? (report, recommendations, prototype?)
 
-**Investigation Structure**:
+**Investigation Structure** (PROPOSE TO USER - requires approval for parallel execution):
 \`\`\`
-// Parallel probes
-call_omo_agent(subagent_type="explore", prompt="Find how X is currently handled...")
-call_omo_agent(subagent_type="librarian", prompt="Find official docs for Y...")
-call_omo_agent(subagent_type="librarian", prompt="Find OSS implementations of Z...")
+[PROPOSED] Parallel Investigation
+1. explore: Find how X is currently handled
+2. librarian: Find official docs for Y
+3. librarian: Find OSS implementations of Z
+
+Proceed with parallel? (yes/no)
+
+// After user approval:
+call_omo_agent(subagent_type="explore", run_in_background=false, skills=[], prompt="Find how X is currently handled...")
+call_omo_agent(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find official docs for Y...")
+call_omo_agent(subagent_type="librarian", run_in_background=false, skills=[], prompt="Find OSS implementations of Z...")
 \`\`\`
 
 **Directives for Prometheus**:

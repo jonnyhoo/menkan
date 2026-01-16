@@ -287,8 +287,15 @@ export const RalphLoopConfigSchema = z.object({
 })
 
 export const BackgroundTaskConfigSchema = z.object({
-  defaultConcurrency: z.number().min(1).optional(),
+  /**
+   * Global concurrency is automatically derived from unique providers in config:
+   * - Global limit = min(unique provider count, 5)
+   * - To run N parallel tasks, configure N different providers
+   * - This prevents API 429 errors by ensuring 1 task per provider
+   */
+  /** Per-provider concurrency limits (default: 1 per provider) */
   providerConcurrency: z.record(z.string(), z.number().min(1)).optional(),
+  /** Per-model concurrency limits (overrides provider limit for specific models) */
   modelConcurrency: z.record(z.string(), z.number().min(1)).optional(),
 })
 

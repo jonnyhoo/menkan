@@ -337,9 +337,9 @@ describe("BackgroundManager.getAllDescendantTasks", () => {
 
 describe("BackgroundManager.notifyParentSession - release ordering", () => {
   test("should unblock queued task even when prompt hangs", async () => {
-    // #given - concurrency limit 1, task1 running, task2 waiting
+    // #given - concurrency limit 1 (default), task1 running, task2 waiting
     const { ConcurrencyManager } = await import("./concurrency")
-    const concurrencyManager = new ConcurrencyManager({ defaultConcurrency: 1 })
+    const concurrencyManager = new ConcurrencyManager()  // default is 1 per provider
 
     await concurrencyManager.acquire("explore")
 
@@ -372,9 +372,9 @@ describe("BackgroundManager.notifyParentSession - release ordering", () => {
   })
 
   test("should keep queue blocked if release is after prompt (demonstrates the bug)", async () => {
-    // #given - same setup
+    // #given - same setup (default is 1 per provider)
     const { ConcurrencyManager } = await import("./concurrency")
-    const concurrencyManager = new ConcurrencyManager({ defaultConcurrency: 1 })
+    const concurrencyManager = new ConcurrencyManager()
 
     await concurrencyManager.acquire("explore")
 

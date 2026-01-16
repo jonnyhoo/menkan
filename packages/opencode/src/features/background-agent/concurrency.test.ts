@@ -46,32 +46,18 @@ describe("ConcurrencyManager.getConcurrencyLimit", () => {
     expect(limit).toBe(3)
   })
 
-  test("should return default limit when defaultConcurrency is set", () => {
-    // #given
-    const config: BackgroundTaskConfig = {
-      defaultConcurrency: 2
-    }
-    const manager = new ConcurrencyManager(config)
-
-    // #when
-    const limit = manager.getConcurrencyLimit("anthropic/claude-sonnet-4-5")
-
-    // #then
-    expect(limit).toBe(2)
-  })
-
-  test("should return default 5 when no config provided", () => {
+  test("should return default 1 per provider when no config provided", () => {
     // #given
     const manager = new ConcurrencyManager()
 
     // #when
     const limit = manager.getConcurrencyLimit("anthropic/claude-sonnet-4-5")
 
-    // #then
-    expect(limit).toBe(5)
+    // #then (1 task per provider by default)
+    expect(limit).toBe(1)
   })
 
-  test("should return default 5 when config exists but no concurrency settings", () => {
+  test("should return default 1 per provider when config exists but no concurrency settings", () => {
     // #given
     const config: BackgroundTaskConfig = {}
     const manager = new ConcurrencyManager(config)
@@ -79,8 +65,8 @@ describe("ConcurrencyManager.getConcurrencyLimit", () => {
     // #when
     const limit = manager.getConcurrencyLimit("anthropic/claude-sonnet-4-5")
 
-    // #then
-    expect(limit).toBe(5)
+    // #then (1 task per provider by default)
+    expect(limit).toBe(1)
   })
 
   test("should prioritize model-specific over provider-specific over default", () => {
@@ -88,7 +74,6 @@ describe("ConcurrencyManager.getConcurrencyLimit", () => {
     const config: BackgroundTaskConfig = {
       modelConcurrency: { "anthropic/claude-sonnet-4-5": 10 },
       providerConcurrency: { anthropic: 5 },
-      defaultConcurrency: 2
     }
     const manager = new ConcurrencyManager(config)
 
@@ -100,7 +85,7 @@ describe("ConcurrencyManager.getConcurrencyLimit", () => {
     // #then
     expect(modelLimit).toBe(10)
     expect(providerLimit).toBe(5)
-    expect(defaultLimit).toBe(2)
+    expect(defaultLimit).toBe(1)  // default 1 per provider
   })
 
   test("should handle models without provider part", () => {
@@ -117,13 +102,15 @@ describe("ConcurrencyManager.getConcurrencyLimit", () => {
     expect(limit).toBe(4)
   })
 
-  test("should return Infinity when defaultConcurrency is 0", () => {
+  test("should return Infinity when providerConcurrency is 0 for matching provider", () => {
     // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 0 }
+    const config: BackgroundTaskConfig = {
+      providerConcurrency: { "any": 0 }
+    }
     const manager = new ConcurrencyManager(config)
 
     // #when
-    const limit = manager.getConcurrencyLimit("any-model")
+    const limit = manager.getConcurrencyLimit("any/model")
 
     // #then
     expect(limit).toBe(Infinity)
@@ -169,35 +156,42 @@ describe("ConcurrencyManager.acquire/release", () => {
 
   test("should allow acquiring up to limit", async () => {
     // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 2 }
+    const config: BackgroundTaskConfig = {
+      providerConcurrency: { "model": 2 }
+    }
     manager = new ConcurrencyManager(config)
 
     // #when
-    await manager.acquire("model-a")
-    await manager.acquire("model-a")
+    await manager.acquire("model/a")
+    await manager.acquire("model/a")
 
     // #then - both resolved without waiting
     expect(true).toBe(true)
   })
 
-  test("should allow acquires up to default limit of 5", async () => {
-    // #given - no config = default limit of 5
-
-    // #when
-    await manager.acquire("model-a")
-    await manager.acquire("model-a")
-    await manager.acquire("model-a")
-    await manager.acquire("model-a")
+  test("should default to 1 task per provider", async () => {
+    // #given - no config = default limit of 1 per provider
+    manager = new ConcurrencyManager()
     await manager.acquire("model-a")
 
-    // #then - all 5 resolved
-    expect(true).toBe(true)
+    // #when - try to acquire second task for same provider
+    let resolved = false
+    const waitPromise = manager.acquire("model-a").then(() => { resolved = true })
+
+    // Give microtask queue a chance to run
+    await Promise.resolve()
+
+    // #then - should be waiting (default is 1 per provider)
+    expect(resolved).toBe(false)
+
+    // Cleanup
+    manager.release("model-a")
+    await waitPromise
   })
 
   test("should queue when limit reached", async () => {
-    // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 1 }
-    manager = new ConcurrencyManager(config)
+    // #given (default is 1 per provider)
+    manager = new ConcurrencyManager()
     await manager.acquire("model-a")
 
     // #when
@@ -219,9 +213,8 @@ describe("ConcurrencyManager.acquire/release", () => {
   })
 
   test("should queue multiple tasks and process in order", async () => {
-    // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 1 }
-    manager = new ConcurrencyManager(config)
+    // #given (default is 1 per provider)
+    manager = new ConcurrencyManager()
     await manager.acquire("model-a")
 
     // #when
@@ -251,9 +244,8 @@ describe("ConcurrencyManager.acquire/release", () => {
   })
 
   test("should handle independent models separately", async () => {
-    // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 1 }
-    manager = new ConcurrencyManager(config)
+    // #given (default is 1 per provider)
+    manager = new ConcurrencyManager()
     await manager.acquire("model-a")
 
     // #when - acquire different model
@@ -267,9 +259,8 @@ describe("ConcurrencyManager.acquire/release", () => {
   })
 
   test("should allow re-acquiring after release", async () => {
-    // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 1 }
-    manager = new ConcurrencyManager(config)
+    // #given (default is 1 per provider)
+    manager = new ConcurrencyManager()
 
     // #when
     await manager.acquire("model-a")
@@ -282,8 +273,7 @@ describe("ConcurrencyManager.acquire/release", () => {
 
   test("should handle release when no acquire", () => {
     // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 2 }
-    manager = new ConcurrencyManager(config)
+    manager = new ConcurrencyManager()
 
     // #when - release without acquire
     manager.release("model-a")
@@ -304,21 +294,23 @@ describe("ConcurrencyManager.acquire/release", () => {
 
   test("should handle multiple acquires and releases correctly", async () => {
     // #given
-    const config: BackgroundTaskConfig = { defaultConcurrency: 3 }
+    const config: BackgroundTaskConfig = {
+      providerConcurrency: { "model": 3 }
+    }
     manager = new ConcurrencyManager(config)
 
     // #when
-    await manager.acquire("model-a")
-    await manager.acquire("model-a")
-    await manager.acquire("model-a")
+    await manager.acquire("model/a")
+    await manager.acquire("model/a")
+    await manager.acquire("model/a")
 
     // Release all
-    manager.release("model-a")
-    manager.release("model-a")
-    manager.release("model-a")
+    manager.release("model/a")
+    manager.release("model/a")
+    manager.release("model/a")
 
     // Should be able to acquire again
-    await manager.acquire("model-a")
+    await manager.acquire("model/a")
 
     // #then
     expect(true).toBe(true)
@@ -328,7 +320,6 @@ describe("ConcurrencyManager.acquire/release", () => {
     // #given
     const config: BackgroundTaskConfig = {
       modelConcurrency: { "anthropic/claude-sonnet-4-5": 2 },
-      defaultConcurrency: 5
     }
     manager = new ConcurrencyManager(config)
     await manager.acquire("anthropic/claude-sonnet-4-5")
@@ -347,5 +338,100 @@ describe("ConcurrencyManager.acquire/release", () => {
     // Cleanup
     manager.release("anthropic/claude-sonnet-4-5")
     await waitPromise
+  })
+})
+
+describe("ConcurrencyManager - Provider-based global limits", () => {
+  test("should compute global limit from unique providers in omoConfig.agents", () => {
+    // #given - 3 unique providers in agents config
+    const omoConfig = {
+      agents: {
+        oracle: { model: "minimax-cn/MiniMax-M2.1" },
+        explore: { model: "zhipuai-coding-plan/glm-4.7" },
+        librarian: { model: "nvidia/openai/gpt-oss-120b" },
+      },
+    }
+    const manager = new ConcurrencyManager(undefined, omoConfig as any)
+
+    // #then
+    expect(manager.getConfiguredProviderCount()).toBe(3)  // minimax-cn, zhipuai-coding-plan, nvidia
+    expect(manager.getGlobalLimit()).toBe(3)  // min(3, 5) = 3
+  })
+
+  test("should compute global limit from unique providers in omoConfig.categories", () => {
+    // #given - 2 unique providers in categories config
+    const omoConfig = {
+      categories: {
+        "visual": { model: "google/gemini-3-pro" },
+        "quick": { model: "anthropic/claude-haiku" },
+        "general": { model: "anthropic/claude-sonnet" },  // same provider as quick
+      },
+    }
+    const manager = new ConcurrencyManager(undefined, omoConfig as any)
+
+    // #then
+    expect(manager.getConfiguredProviderCount()).toBe(2)  // google, anthropic
+    expect(manager.getGlobalLimit()).toBe(2)  // min(2, 5) = 2
+  })
+
+  test("should cap global limit at 5 even with more providers", () => {
+    // #given - 6 unique providers
+    const omoConfig = {
+      agents: {
+        a: { model: "provider1/model" },
+        b: { model: "provider2/model" },
+        c: { model: "provider3/model" },
+        d: { model: "provider4/model" },
+        e: { model: "provider5/model" },
+        f: { model: "provider6/model" },
+      },
+    }
+    const manager = new ConcurrencyManager(undefined, omoConfig as any)
+
+    // #then
+    expect(manager.getConfiguredProviderCount()).toBe(6)
+    expect(manager.getGlobalLimit()).toBe(5)  // capped at 5
+  })
+
+  test("should return 1 when no providers configured", () => {
+    // #given - empty config
+    const manager = new ConcurrencyManager()
+
+    // #then
+    expect(manager.getConfiguredProviderCount()).toBe(0)
+    expect(manager.getGlobalLimit()).toBe(1)  // fallback to 1
+  })
+
+  test("should include providers from providerConcurrency config", () => {
+    // #given - provider explicitly configured
+    const config: BackgroundTaskConfig = {
+      providerConcurrency: { "custom-provider": 2 },
+    }
+    const manager = new ConcurrencyManager(config)
+
+    // #then
+    expect(manager.getConfiguredProviderCount()).toBe(1)
+    expect(manager.getGlobalLimit()).toBe(1)
+  })
+
+  test("should combine providers from all sources without duplicates", () => {
+    // #given - same provider appears in multiple places
+    const config: BackgroundTaskConfig = {
+      providerConcurrency: { anthropic: 2 },
+    }
+    const omoConfig = {
+      agents: {
+        a: { model: "anthropic/claude" },  // same provider
+        b: { model: "google/gemini" },
+      },
+      categories: {
+        c: { model: "anthropic/claude-haiku" },  // same provider again
+      },
+    }
+    const manager = new ConcurrencyManager(config, omoConfig as any)
+
+    // #then
+    expect(manager.getConfiguredProviderCount()).toBe(2)  // only anthropic and google
+    expect(manager.getGlobalLimit()).toBe(2)
   })
 })

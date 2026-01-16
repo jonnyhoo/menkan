@@ -238,13 +238,21 @@ const BUILTIN_CATEGORIES = Object.keys(DEFAULT_CATEGORIES).join(", ")
 
 export const SISYPHUS_TASK_DESCRIPTION = `Spawn agent task with category-based or direct agent selection.
 
-MUTUALLY EXCLUSIVE: Provide EITHER category OR agent, not both (unless resuming).
+**⚠️ ALL task invocations MUST be proposed to user and approved first.**
+
+MUTUALLY EXCLUSIVE: Provide EITHER category OR subagent_type, not both (unless resuming).
 
 - category: Use predefined category (${BUILTIN_CATEGORIES}) → Spawns Sisyphus-Junior with category config
-- agent: Use specific agent directly (e.g., "oracle", "explore")
-- background: true=async (returns task_id), false=sync (waits for result). Default: false. Use background=true ONLY for parallel exploration with 5+ independent queries.
-- resume: Session ID to resume (from previous task output). Continues agent with FULL CONTEXT PRESERVED - saves tokens, maintains continuity.
-- skills: Array of skill names to prepend to prompt (e.g., ["playwright", "frontend-ui-ux"]). Skills will be resolved and their content prepended with a separator. Empty array = no prepending.
+- subagent_type: Use specific agent directly (e.g., "oracle", "explore")
+- run_in_background: REQUIRED parameter (no default). true=async (returns task_id), false=sync (waits for result). Use true ONLY with explicit user approval for parallel execution.
+- resume: Session ID to resume (from previous task output). Continues agent with FULL CONTEXT PRESERVED.
+- skills: Array of skill names to prepend to prompt. Use [] if no skills needed.
+
+**CONCURRENCY LIMITS (prevents API 429):**
+- Global maximum = number of unique providers configured in oh-my-opencode.jsonc (max 5)
+- Per-provider default: 1 concurrent task (1 task per provider)
+- To run N parallel tasks, user must configure N different providers
+- Parallel execution requires explicit user approval
 
 **WHEN TO USE resume:**
 - Task failed/incomplete → resume with "fix: [specific issue]"
