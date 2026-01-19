@@ -1,3 +1,15 @@
+/**
+ * @fileoverview AST-grep NAPI bindings for programmatic AST manipulation
+ * 
+ * This module provides direct @ast-grep/napi integration for in-process AST operations.
+ * Currently reserved for future use - the CLI-based approach in tools.ts is preferred
+ * for cross-language support (25+ languages vs 5 for NAPI).
+ * 
+ * Use cases for NAPI (when integrated):
+ * - High-performance bulk transformations
+ * - IDE-like real-time analysis
+ * - Complex multi-pass refactoring
+ */
 import { parse, Lang } from "@ast-grep/napi"
 import { NAPI_LANGUAGES } from "./constants"
 import type { NapiLanguage, AnalyzeResult, MetaVariable, Range } from "./types"

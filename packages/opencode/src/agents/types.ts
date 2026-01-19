@@ -74,9 +74,6 @@ export interface AgentPromptMetadata {
   }
 }
 
-export function isGptModel(model: string): boolean {
-  return model.startsWith("openai/") || model.startsWith("github-copilot/gpt-")
-}
 
 /**
  * Built-in agent names

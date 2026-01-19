@@ -1,6 +1,5 @@
-﻿import type { AgentConfig } from "@opencode-ai/sdk"
+import type { AgentConfig } from "@opencode-ai/sdk"
 import type { AgentPromptMetadata } from "./types"
-import { isGptModel } from "./types"
 import type { AvailableAgent, AvailableSkill } from "./sisyphus-prompt-builder"
 import type { CategoryConfig } from "../config/schema"
 import { DEFAULT_CATEGORIES, CATEGORY_DESCRIPTIONS } from "../tools/sisyphus-task/constants"
@@ -1588,7 +1587,7 @@ export function createOrchestratorSisyphusAgent(ctx?: OrchestratorContext): Agen
   // NOTE: orchestrator needs task and call_omo_agent permissions to delegate work
   // Previously these were denied, which was a bug preventing orchestration
   const model = ctx?.model
-  const base = {
+  return {
     description:
       "Orchestrates work via sisyphus_task() to complete ALL tasks in a todo list until fully done",
     mode: "primary" as const,
@@ -1596,13 +1595,6 @@ export function createOrchestratorSisyphusAgent(ctx?: OrchestratorContext): Agen
     temperature: 0.1,
     prompt: buildDynamicOrchestratorPrompt(ctx),
   } as AgentConfig
-
-  if (model && isGptModel(model)) {
-    return { ...base, reasoningEffort: "medium" } as AgentConfig
-  }
-
-  // For Claude models or when no model specified, use thinking config
-  return { ...base, thinking: { type: "enabled", budgetTokens: 32000 } } as AgentConfig
 }
 
 export const orchestratorSisyphusAgent: AgentConfig = createOrchestratorSisyphusAgent()

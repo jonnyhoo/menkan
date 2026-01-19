@@ -1,5 +1,8 @@
 /**
- * OpenCode's default build agent system prompt.
+ * @fileoverview OpenCode's default build agent system prompt.
+ * 
+ * @status RESERVED - Not yet integrated into the agent system.
+ * This module is prepared for future use when build/plan mode switching is implemented.
  *
  * This prompt enables FULL EXECUTION mode for the build agent, allowing file
  * modifications, command execution, and system changes while focusing on

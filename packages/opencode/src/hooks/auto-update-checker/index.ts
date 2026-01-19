@@ -1,5 +1,15 @@
 import type { PluginInput } from "@opencode-ai/plugin"
-import { getCachedVersion, getLocalDevVersion, findPluginEntry, getLatestVersion, updatePinnedVersion } from "./checker"
+import { 
+  getCachedVersion, 
+  getLocalDevVersion, 
+  findPluginEntry, 
+  getLatestVersion, 
+  updatePinnedVersion,
+  extractChannel,
+  isPrereleaseVersion,
+  isDistTag,
+  isPrereleaseOrDistTag,
+} from "./checker"
 import { invalidatePackage } from "./cache"
 import { PACKAGE_NAME } from "./constants"
 import { log } from "../../shared/logger"
@@ -9,39 +19,8 @@ import type { AutoUpdateCheckerOptions } from "./types"
 
 const SISYPHUS_SPINNER = ["·", "•", "●", "○", "◌", "◦", " "]
 
-export function isPrereleaseVersion(version: string): boolean {
-  return version.includes("-")
-}
-
-export function isDistTag(version: string): boolean {
-  const startsWithDigit = /^\d/.test(version)
-  return !startsWithDigit
-}
-
-export function isPrereleaseOrDistTag(pinnedVersion: string | null): boolean {
-  if (!pinnedVersion) return false
-  return isPrereleaseVersion(pinnedVersion) || isDistTag(pinnedVersion)
-}
-
-export function extractChannel(version: string | null): string {
-  if (!version) return "latest"
-  
-  if (isDistTag(version)) {
-    return version
-  }
-  
-  if (isPrereleaseVersion(version)) {
-    const prereleasePart = version.split("-")[1]
-    if (prereleasePart) {
-      const channelMatch = prereleasePart.match(/^(alpha|beta|rc|canary|next)/)
-      if (channelMatch) {
-        return channelMatch[1]
-      }
-    }
-  }
-  
-  return "latest"
-}
+// Re-export version utilities from checker.ts for backwards compatibility
+export { extractChannel, isPrereleaseVersion, isDistTag, isPrereleaseOrDistTag } from "./checker"
 
 export function createAutoUpdateCheckerHook(ctx: PluginInput, options: AutoUpdateCheckerOptions = {}) {
   const { showStartupToast = true, isSisyphusEnabled = false, autoUpdate = true } = options

@@ -74,7 +74,6 @@ export function groupChecksByCategory(
 const CATEGORY_ORDER: CheckCategory[] = [
   "installation",
   "configuration",
-  "authentication",
   "dependencies",
   "tools",
   "updates",

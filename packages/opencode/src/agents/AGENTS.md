@@ -87,18 +87,14 @@ agents/
 | top_p | number | Optional nucleus sampling |
 | maxTokens | number | Optional max output tokens |
 
-## MODEL FALLBACK LOGIC
+## MODEL CONFIGURATION
 
-`createBuiltinAgents()` in utils.ts handles model fallback:
+`createBuiltinAgents()` in utils.ts handles model configuration:
 
 1. Check user config override (`agents.{name}.model`)
-2. Check installer settings (claude max20, gemini antigravity)
-3. Use default model
+2. Use default model (`opencode/glm-4.7-free`)
 
-**Fallback order for explore**:
-- If gemini antigravity enabled → `google/gemini-3-flash`
-- If claude max20 enabled → `anthropic/claude-haiku-4-5`
-- Default → `opencode/grok-code` (free)
+All agents use free models by default. Edit `oh-my-opencode.json` to customize.
 
 ## ANTI-PATTERNS (AGENTS)
 

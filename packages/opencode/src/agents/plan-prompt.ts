@@ -1,5 +1,8 @@
 /**
- * OhMyOpenCode Plan Agent System Prompt
+ * @fileoverview OhMyOpenCode Plan Agent System Prompt
+ * 
+ * @status RESERVED - Not yet integrated into the agent system.
+ * This module is prepared for future use when build/plan mode switching is implemented.
  *
  * A streamlined planner that:
  * - SKIPS user dialogue/Q&A (no user questioning)

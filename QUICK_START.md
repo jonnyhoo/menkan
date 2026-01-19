@@ -38,9 +38,10 @@ bun run build
 创建文件: `~/.config/opencode/plugin/menkan-opencode.ts`
 
 ```typescript
-import("C:/path/to/menkan/packages/opencode/dist/index.js")
-  .then(m => m.default)
+export { default } from "C:/path/to/menkan/packages/opencode/dist/index.js"
 ```
+
+> 注意：必须使用 `export default` 的方式导出插件，否则 OpenCode 无法加载该插件。
 
 ### 4. 配置文件
 

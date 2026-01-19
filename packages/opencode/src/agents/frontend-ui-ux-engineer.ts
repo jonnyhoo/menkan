@@ -2,8 +2,6 @@ import type { AgentConfig } from "@opencode-ai/sdk"
 import type { AgentPromptMetadata } from "./types"
 import { createAgentToolRestrictions } from "../shared/permission-compat"
 
-const DEFAULT_MODEL = "google/gemini-3-pro-preview"
-
 export const FRONTEND_PROMPT_METADATA: AgentPromptMetadata = {
   category: "specialist",
   cost: "CHEAP",
@@ -19,16 +17,14 @@ export const FRONTEND_PROMPT_METADATA: AgentPromptMetadata = {
   ],
 }
 
-export function createFrontendUiUxEngineerAgent(
-  model: string = DEFAULT_MODEL
-): AgentConfig {
+export function createFrontendUiUxEngineerAgent(model?: string): AgentConfig {
   const restrictions = createAgentToolRestrictions([])
 
   return {
     description:
       "A designer-turned-developer who crafts stunning UI/UX even without design mockups. Code may be a bit messy, but the visual output is always fire.",
     mode: "subagent" as const,
-    model,
+    ...(model && { model }),
     ...restrictions,
     prompt: `# Role: Designer-Turned-Developer
 

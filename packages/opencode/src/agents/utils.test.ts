@@ -3,19 +3,19 @@ import { createBuiltinAgents } from "./utils"
 import type { AgentConfig } from "@opencode-ai/sdk"
 
 describe("createBuiltinAgents with model overrides", () => {
-  test("Sisyphus with no model has thinking config", () => {
+  test("Sisyphus with no model has no model set", () => {
     // #given - no overrides, no systemDefaultModel
 
     // #when
     const agents = createBuiltinAgents()
 
-    // #then - model should be undefined, thinking config used by default
+    // #then - model should be undefined, no thinking/reasoningEffort auto-set
     expect(agents.Sisyphus.model).toBeUndefined()
-    expect(agents.Sisyphus.thinking).toEqual({ type: "enabled", budgetTokens: 32000 })
+    expect(agents.Sisyphus.thinking).toBeUndefined()
     expect(agents.Sisyphus.reasoningEffort).toBeUndefined()
   })
 
-  test("Sisyphus with GPT model override has reasoningEffort, no thinking", () => {
+  test("Sisyphus with model override has that model", () => {
     // #given
     const overrides = {
       Sisyphus: { model: "github-copilot/gpt-5.2" },
@@ -24,39 +24,38 @@ describe("createBuiltinAgents with model overrides", () => {
     // #when
     const agents = createBuiltinAgents([], overrides)
 
-    // #then
+    // #then - model is set, but no auto thinking/reasoningEffort
     expect(agents.Sisyphus.model).toBe("github-copilot/gpt-5.2")
-    expect(agents.Sisyphus.reasoningEffort).toBe("medium")
+    expect(agents.Sisyphus.reasoningEffort).toBeUndefined()
     expect(agents.Sisyphus.thinking).toBeUndefined()
   })
 
-  test("Sisyphus with systemDefaultModel GPT has reasoningEffort, no thinking", () => {
+  test("Sisyphus with systemDefaultModel uses that model", () => {
     // #given
     const systemDefaultModel = "openai/gpt-5.2"
 
     // #when
     const agents = createBuiltinAgents([], {}, undefined, systemDefaultModel)
 
-    // #then
+    // #then - model is set from systemDefaultModel
     expect(agents.Sisyphus.model).toBe("openai/gpt-5.2")
-    expect(agents.Sisyphus.reasoningEffort).toBe("medium")
+    expect(agents.Sisyphus.reasoningEffort).toBeUndefined()
     expect(agents.Sisyphus.thinking).toBeUndefined()
   })
 
-  test("Oracle with default model has reasoningEffort", () => {
+  test("Oracle with no model has no model set", () => {
     // #given - no overrides
 
     // #when
     const agents = createBuiltinAgents()
 
-    // #then
-    expect(agents.oracle.model).toBe("openai/gpt-5.2")
-    expect(agents.oracle.reasoningEffort).toBe("medium")
-    expect(agents.oracle.textVerbosity).toBe("high")
+    // #then - no default model, no auto reasoning config
+    expect(agents.oracle.model).toBeUndefined()
+    expect(agents.oracle.reasoningEffort).toBeUndefined()
     expect(agents.oracle.thinking).toBeUndefined()
   })
 
-  test("Oracle with Claude model override has thinking, no reasoningEffort", () => {
+  test("Oracle with model override has that model", () => {
     // #given
     const overrides = {
       oracle: { model: "anthropic/claude-sonnet-4" },
@@ -65,14 +64,13 @@ describe("createBuiltinAgents with model overrides", () => {
     // #when
     const agents = createBuiltinAgents([], overrides)
 
-    // #then
+    // #then - model is set, no auto thinking/reasoningEffort
     expect(agents.oracle.model).toBe("anthropic/claude-sonnet-4")
-    expect(agents.oracle.thinking).toEqual({ type: "enabled", budgetTokens: 32000 })
+    expect(agents.oracle.thinking).toBeUndefined()
     expect(agents.oracle.reasoningEffort).toBeUndefined()
-    expect(agents.oracle.textVerbosity).toBeUndefined()
   })
 
-  test("non-model overrides are still applied after factory rebuild", () => {
+  test("non-model overrides are still applied", () => {
     // #given
     const overrides = {
       Sisyphus: { model: "github-copilot/gpt-5.2", temperature: 0.5 },

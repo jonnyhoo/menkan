@@ -1,5 +1,4 @@
 import type { AgentConfig } from "@opencode-ai/sdk"
-import { isGptModel } from "./types"
 import type { AgentOverrideConfig, CategoryConfig } from "../config/schema"
 import {
   createAgentToolRestrictions,
@@ -132,16 +131,6 @@ export function createSisyphusJuniorAgentWithOverrides(
     base.top_p = override.top_p
   }
 
-  // Only set reasoning config if model is specified
-  if (model) {
-    if (isGptModel(model)) {
-      return { ...base, reasoningEffort: "medium" } as AgentConfig
-    }
-    // Model specified but not GPT - don't assume thinking support
-    return base
-  }
-
-  // No model - will use default, don't set thinking
   return base
 }
 
@@ -188,11 +177,5 @@ export function createSisyphusJuniorAgent(
     } as AgentConfig
   }
 
-  // Only set reasoning if model is GPT and no explicit config
-  if (isGptModel(model)) {
-    return { ...base, reasoningEffort: "medium" } as AgentConfig
-  }
-
-  // Non-GPT model - don't assume thinking support
   return base
 }

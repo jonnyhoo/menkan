@@ -99,14 +99,12 @@ const codeSimplifierRestrictions = createAgentToolRestrictions([
   "sisyphus_task",
 ])
 
-const DEFAULT_MODEL = "inherit"
-
-export function createCodeSimplifierAgent(model: string = DEFAULT_MODEL): AgentConfig {
+export function createCodeSimplifierAgent(model?: string): AgentConfig {
   return {
     description:
       "Simplifies and refines code for clarity, consistency, and maintainability while preserving all functionality.",
     mode: "subagent" as const,
-    model,
+    ...(model && { model }),
     temperature: 0.2,
     ...codeSimplifierRestrictions,
     prompt: CODE_SIMPLIFIER_SYSTEM_PROMPT,

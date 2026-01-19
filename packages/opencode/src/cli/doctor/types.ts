@@ -13,7 +13,6 @@ export type CheckFunction = () => Promise<CheckResult>
 export type CheckCategory =
   | "installation"
   | "configuration"
-  | "authentication"
   | "dependencies"
   | "tools"
   | "updates"
@@ -68,16 +67,6 @@ export interface ConfigInfo {
   format: "json" | "jsonc" | null
   valid: boolean
   errors: string[]
-}
-
-export type AuthProviderId = "anthropic" | "openai" | "google"
-
-export interface AuthProviderInfo {
-  id: AuthProviderId
-  name: string
-  pluginInstalled: boolean
-  configured: boolean
-  error?: string
 }
 
 export interface DependencyInfo {

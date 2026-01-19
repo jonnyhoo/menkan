@@ -1,9 +1,6 @@
 import type { AgentConfig } from "@opencode-ai/sdk"
 import type { AgentPromptMetadata } from "./types"
-import { isGptModel } from "./types"
 import { createAgentToolRestrictions } from "../shared/permission-compat"
-
-const DEFAULT_MODEL = "openai/gpt-5.2"
 
 export const ORACLE_PROMPT_METADATA: AgentPromptMetadata = {
   category: "advisor",
@@ -97,34 +94,22 @@ Organize your final answer in three tiers:
 
 Your response goes directly to the user with no intermediate processing. Make your final message self-contained: a clear recommendation they can act on immediately, covering both what to do and why.`
 
-export function createOracleAgent(model: string = DEFAULT_MODEL): AgentConfig {
+export function createOracleAgent(model?: string): AgentConfig {
   const restrictions = createAgentToolRestrictions([
     "write",
     "edit",
     "task",
   ])
 
-  const base = {
+  return {
     description:
       "Read-only consultation agent. High-IQ reasoning specialist for debugging hard problems and high-difficulty architecture design.",
     mode: "subagent" as const,
-    model,
+    ...(model && { model }),
     temperature: 0.1,
     ...restrictions,
     prompt: ORACLE_SYSTEM_PROMPT,
   } as AgentConfig
-
-  // Only set reasoning config if model is specified and we know its type
-  if (model) {
-    if (isGptModel(model)) {
-      return { ...base, reasoningEffort: "medium", textVerbosity: "high" } as AgentConfig
-    }
-    // Model specified but not GPT - don't assume thinking support, return base config
-    return base
-  }
-
-  // No model specified - will inherit from parent, assume thinking support
-  return { ...base, thinking: { type: "enabled", budgetTokens: 32000 } } as AgentConfig
 }
 
 export const oracleAgent = createOracleAgent()

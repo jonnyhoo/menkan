@@ -1,6 +1,5 @@
-﻿import type { AgentConfig } from "@opencode-ai/sdk"
+import type { AgentConfig } from "@opencode-ai/sdk"
 import type { AgentPromptMetadata } from "./types"
-import { isGptModel } from "./types"
 import { createAgentToolRestrictions } from "../shared/permission-compat"
 
 /**
@@ -16,8 +15,6 @@ import { createAgentToolRestrictions } from "../shared/permission-compat"
  * catching every gap, ambiguity, and missing context that would block
  * implementation.
  */
-
-const DEFAULT_MODEL = "openai/gpt-5.2"
 
 export const MOMUS_SYSTEM_PROMPT = `You are a work plan review expert. You review the provided work plan (.sisyphus/plans/{name}.md in the current working project directory) according to **unified, consistent criteria** that ensure clarity, verifiability, and completeness.
 
@@ -356,7 +353,7 @@ export function createMomusAgent(model?: string): AgentConfig {
     "sisyphus_task",
   ])
 
-  const base = {
+  return {
     description:
       "Expert reviewer for evaluating work plans against rigorous clarity, verifiability, and completeness standards.",
     mode: "subagent" as const,
@@ -365,12 +362,6 @@ export function createMomusAgent(model?: string): AgentConfig {
     ...restrictions,
     prompt: MOMUS_SYSTEM_PROMPT,
   } as AgentConfig
-
-  if (model && isGptModel(model)) {
-    return { ...base, reasoningEffort: "medium", textVerbosity: "high" } as AgentConfig
-  }
-
-  return { ...base, thinking: { type: "enabled", budgetTokens: 32000 } } as AgentConfig
 }
 
 export const momusAgent = createMomusAgent()

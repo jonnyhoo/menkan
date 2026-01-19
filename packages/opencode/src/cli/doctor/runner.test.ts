@@ -111,7 +111,7 @@ describe("runner", () => {
     const checks: CheckDefinition[] = [
       { id: "1", name: "Install", category: "installation", check: async () => ({ name: "", status: "pass", message: "" }) },
       { id: "2", name: "Config", category: "configuration", check: async () => ({ name: "", status: "pass", message: "" }) },
-      { id: "3", name: "Auth", category: "authentication", check: async () => ({ name: "", status: "pass", message: "" }) },
+      { id: "3", name: "Deps", category: "dependencies", check: async () => ({ name: "", status: "pass", message: "" }) },
     ]
 
     it("returns all checks when no category", () => {

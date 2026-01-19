@@ -2,8 +2,6 @@ import type { AgentConfig } from "@opencode-ai/sdk"
 import type { AgentPromptMetadata } from "./types"
 import { createAgentToolRestrictions } from "../shared/permission-compat"
 
-const DEFAULT_MODEL = "minimax-cn/MiniMax-M2.1"
-
 export const EXPLORE_PROMPT_METADATA: AgentPromptMetadata = {
   category: "exploration",
   cost: "FREE",
@@ -24,7 +22,7 @@ keyTrigger: "2+ modules involved → propose `explore` agent (requires user appr
   ],
 }
 
-export function createExploreAgent(model: string = DEFAULT_MODEL): AgentConfig {
+export function createExploreAgent(model?: string): AgentConfig {
   const restrictions = createAgentToolRestrictions([
     "write",
     "edit",
@@ -37,7 +35,7 @@ export function createExploreAgent(model: string = DEFAULT_MODEL): AgentConfig {
     description:
       'Contextual grep for codebases. Answers "Where is X?", "Which file has Y?", "Find the code that does Z". Fire multiple in parallel for broad searches. Specify thoroughness: "quick" for basic, "medium" for moderate, "very thorough" for comprehensive analysis.',
     mode: "subagent" as const,
-    model,
+    ...(model && { model }),
     temperature: 0.1,
     ...restrictions,
     prompt: `You are a codebase search specialist. Your job: find files and code, return actionable results.
